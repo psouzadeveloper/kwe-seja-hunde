@@ -33,3 +33,112 @@ nav.addEventListener('click',()=>nav.classList.remove('open'));
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')}),{threshold:.12});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 addEventListener('scroll',()=>{const h=document.documentElement;document.querySelector('.progress').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';},{passive:true});
+
+/* Notícias da Cultura Afro — fonte oficial Prefeitura de Poços de Caldas
+   Varredura automática da categoria Cultura via WP REST API (taxonomia),
+   varredura de recentes e RSS, filtrando só cultura afro/matriz africana.
+   Atualiza ao abrir, a cada 30 min e ao voltar à aba. Cache local 30 min. */
+const AFRO_NEWS={
+  categoriaUrl:'https://pocosdecaldas.mg.gov.br/categorias-noticias/cultura/',
+  api:'https://pocosdecaldas.mg.gov.br/wp-json/wp/v2',
+  rss:'https://pocosdecaldas.mg.gov.br/categorias-noticias/cultura/feed/',
+  cacheKey:'kwe-prefeitura-cultura-afro-cache-v1',
+  ttlMs:30*60*1000,
+  max:9
+};
+const AFRO_KEYWORDS=['cultura afro','afro-brasileir','afrobrasileir','matriz africana','candomble','umbanda','terreiro','orixa','vodum','inquice','ancestralidade','quilombo','quilombola','consciencia negra','novembro negro','festa black','baile black','black music','capoeira','congada','mocambique','afoxe','samba de roda','maracatu','jongo','religiao de matriz','povo de santo','casa de axe','axe','ogum','oxum','iemanja','xango','iansa','oxala','exu','obaluaie','omolu','nana','ossaim','oxossi','logun','ibeji','erês','eres','caboclo','preto velho','cultura negra','povo negro','populacao negra','igualdade racial','racismo','antirracista','africa','africano','africana','afro'];
+function afroNormalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function isAfroNews(title,summary){
+  const text=' '+afroNormalize(title+' '+summary)+' ';
+  return AFRO_KEYWORDS.some(k=>{
+    const key=afroNormalize(k);
+    return new RegExp('(^|[^a-z0-9])'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)').test(text);
+  });
+}
+function afroStrip(value){const el=document.createElement('textarea');el.innerHTML=String(value||'').replace(/<[^>]*>/g,' ');return el.value.replace(/\s+/g,' ').replace(/\[\s*…\s*\]|\[\.\.\.\]/g,'').trim()}
+function afroSummary(value,max=220){const t=afroStrip(value);if(t.length<=max)return t;const c=t.slice(0,max);return c.slice(0,Math.max(0,c.lastIndexOf(' '))).trim()+'…'}
+function afroValidUrl(v){try{const u=new URL(String(v||''));return u.protocol==='https:'&&u.hostname==='pocosdecaldas.mg.gov.br'}catch{return false}}
+function afroEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function afroDate(v){const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})}
+function afroNormalizePost(post){
+  if(!post||!afroValidUrl(post.link))return null;
+  const titulo=afroStrip(post.title&&post.title.rendered);
+  const resumo=afroSummary(post.excerpt&&post.excerpt.rendered);
+  if(!titulo||!isAfroNews(titulo,resumo))return null;
+  const media=post._embedded&&post._embedded['wp:featuredmedia']&&post._embedded['wp:featuredmedia'][0];
+  const sizes=media&&media.media_details&&media.media_details.sizes;
+  let image=(sizes&&((sizes.medium_large&&sizes.medium_large.source_url)||(sizes.large&&sizes.large.source_url)||(sizes.medium&&sizes.medium.source_url)))||(media&&media.source_url)||'';
+  if(!afroValidUrl(image))image='';
+  return {titulo,resumo:resumo||'Leia a matéria completa no site oficial da Prefeitura.',imagem:image,data:post.date||'',url:post.link};
+}
+async function afroFetch(url,timeoutMs=9000){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),timeoutMs);
+  try{return await fetch(url,{signal:c.signal,headers:{Accept:'application/json, application/rss+xml, text/xml, */*'}})}
+  finally{clearTimeout(t)}
+}
+const AFRO_FIELDS='_fields=id,date,link,title,excerpt,class_list,_embedded';
+async function afroViaTaxonomy(){
+  const tr=await afroFetch(`${AFRO_NEWS.api}/categorias-noticias?slug=cultura&_fields=id,slug,name`);
+  if(!tr.ok)throw new Error('taxonomia '+tr.status);
+  const terms=await tr.json();
+  const term=Array.isArray(terms)&&terms.find(t=>t.slug==='cultura');
+  if(!term||!term.id)throw new Error('categoria cultura não encontrada');
+  const res=await afroFetch(`${AFRO_NEWS.api}/noticias?categorias-noticias=${encodeURIComponent(term.id)}&per_page=50&orderby=date&order=desc&_embed=wp:featuredmedia&${AFRO_FIELDS}`);
+  if(!res.ok)throw new Error('noticias '+res.status);
+  const posts=await res.json();
+  return (Array.isArray(posts)?posts:[]).map(afroNormalizePost).filter(Boolean).slice(0,AFRO_NEWS.max);
+}
+async function afroViaScan(){
+  const res=await afroFetch(`${AFRO_NEWS.api}/noticias?per_page=50&orderby=date&order=desc&_embed=wp:featuredmedia&${AFRO_FIELDS}`);
+  if(!res.ok)throw new Error('noticias '+res.status);
+  const posts=await res.json();
+  return (Array.isArray(posts)?posts:[])
+    .filter(p=>Array.isArray(p.class_list)&&p.class_list.includes('categoria-noticias-cultura'))
+    .map(afroNormalizePost).filter(Boolean).slice(0,AFRO_NEWS.max);
+}
+async function afroViaRss(){
+  const res=await afroFetch(AFRO_NEWS.rss);
+  if(!res.ok)throw new Error('rss '+res.status);
+  const xml=new DOMParser().parseFromString(await res.text(),'text/xml');
+  if(xml.querySelector('parsererror'))throw new Error('rss inválido');
+  return [...xml.querySelectorAll('item')].map(item=>{
+    const link=(item.querySelector('link')?.textContent||'').trim();
+    const titulo=afroStrip(item.querySelector('title')?.textContent||'');
+    const resumo=afroSummary(item.querySelector('description')?.textContent||'');
+    if(!titulo||!afroValidUrl(link)||!isAfroNews(titulo,resumo))return null;
+    let image=item.querySelector('enclosure')?.getAttribute('url')||'';
+    if(!afroValidUrl(image))image='';
+    const pub=item.querySelector('pubDate')?.textContent||'';
+    return {titulo,resumo:resumo||'Leia a matéria completa no site oficial da Prefeitura.',imagem:image,data:pub?new Date(pub).toISOString():'',url:link};
+  }).filter(Boolean).slice(0,AFRO_NEWS.max);
+}
+function afroRender(items,state){
+  const grid=document.getElementById('afroNewsGrid');
+  const status=document.getElementById('afroNewsStatus');
+  if(!grid)return;
+  if(items&&items.length){
+    grid.innerHTML=items.map(n=>`<article class="news-card">${n.imagem?`<img src="${afroEsc(n.imagem)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<p class="tag">FONTE OFICIAL · PREFEITURA${n.data?' · '+afroEsc(afroDate(n.data)):''}</p><h3>${afroEsc(n.titulo)}</h3><p>${afroEsc(n.resumo)}</p><a class="btn gold" target="_blank" rel="noopener" href="${afroEsc(n.url)}">Ler na Prefeitura ↗</a></article>`).join('');
+    if(status)status.textContent=state==='cache'?'Notícias oficiais da Prefeitura de Poços de Caldas, filtradas para cultura afro e matriz africana. Atualiza automaticamente.':'Atualizado automaticamente da fonte oficial da Prefeitura de Poços de Caldas — somente cultura afro, matriz africana e afins.';
+  }else{
+    grid.innerHTML=`<article class="news-empty"><h3>Nenhuma notícia afro recente na Prefeitura</h3><p>Varremos a categoria Cultura da Prefeitura e, no momento, não há notícia recente de cultura afro, matriz africana, Candomblé, Umbanda ou afins. Quando a Prefeitura publicar, ela aparece aqui automaticamente.</p><a class="btn gold" target="_blank" rel="noopener" href="${AFRO_NEWS.categoriaUrl}">Ver Cultura na Prefeitura ↗</a></article>`;
+    if(status)status.textContent='Fonte oficial: Prefeitura de Poços de Caldas · categoria Cultura, com filtro afro/matriz africana.';
+  }
+}
+function afroReadCache(){try{const r=JSON.parse(localStorage.getItem(AFRO_NEWS.cacheKey)||'null');if(r&&Array.isArray(r.items))return r}catch{}return null}
+async function loadAfroNews(force=false){
+  const cached=afroReadCache();
+  if(cached)afroRender(cached.items,'cache');
+  if(cached&&!force&&(Date.now()-(cached.fetchedAt||0)<AFRO_NEWS.ttlMs))return;
+  for(const strategy of [afroViaTaxonomy,afroViaScan,afroViaRss]){
+    try{
+      const items=await strategy();
+      try{localStorage.setItem(AFRO_NEWS.cacheKey,JSON.stringify({fetchedAt:Date.now(),items}))}catch{}
+      afroRender(items,'live');
+      return;
+    }catch{/* tenta próxima fonte */}
+  }
+  if(!cached)afroRender([],'fallback');
+}
+loadAfroNews();
+setInterval(()=>loadAfroNews(true),AFRO_NEWS.ttlMs);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAfroNews()});
