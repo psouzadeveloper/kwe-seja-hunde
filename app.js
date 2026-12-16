@@ -28,8 +28,8 @@ const list=document.getElementById('dictList');
 function renderDict(q=''){list.innerHTML=dict.filter(d=>(d[0]+d[1]).toLowerCase().includes(q.toLowerCase())).map(d=>`<article><strong>${d[0]}</strong><p>${d[1]}</p></article>`).join('')||'<p>Nenhuma palavra encontrada.</p>';}
 renderDict();document.getElementById('dictSearch').addEventListener('input',e=>renderDict(e.target.value));
 const btn=document.getElementById('menuBtn'),nav=document.getElementById('nav');
-btn.addEventListener('click',()=>nav.classList.toggle('open'));
-nav.addEventListener('click',()=>nav.classList.remove('open'));
+btn.addEventListener('click',()=>{const o=nav.classList.toggle('open');btn.setAttribute('aria-expanded',o)});
+nav.addEventListener('click',()=>{nav.classList.remove('open');btn.setAttribute('aria-expanded','false')});
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')}),{threshold:.12});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 addEventListener('scroll',()=>{const h=document.documentElement;document.querySelector('.progress').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';},{passive:true});
@@ -142,3 +142,75 @@ async function loadAfroNews(force=false){
 loadAfroNews();
 setInterval(()=>loadAfroNews(true),AFRO_NEWS.ttlMs);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAfroNews()});
+
+/* ============================================================
+   LIVE & PODCAST + YOUTUBE — CONFIGURAÇÃO FÁCIL
+   Cole aqui os links oficiais quando existirem. Não invente canal.
+   Exemplos:
+   youtubeChannelUrl: 'https://www.youtube.com/@nome-do-canal'
+   liveUrl: 'https://www.youtube.com/watch?v=ID_DA_LIVE'
+          ou 'https://www.youtube.com/live/ID_DA_LIVE'
+   agenda: [{titulo:'Conversa ao vivo', data:'20/12/2026', hora:'19h', descricao:'Tema da live'}]
+   episodios/videos: [{titulo:'Episódio 1', descricao:'Resumo', url:'https://youtu.be/ID', data:'20/12/2026'}]
+   ============================================================ */
+const LIVE_PODCAST_CONFIG={
+  youtubeChannelUrl:'',
+  liveUrl:'',
+  liveTitulo:'',
+  liveDescricao:'',
+  agenda:[],
+  episodios:[],
+  videos:[]
+};
+function ytId(url){
+  try{
+    const u=new URL(String(url||''));
+    if(!/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(u.hostname))return '';
+    if(u.hostname.includes('youtu.be'))return u.pathname.split('/').filter(Boolean)[0]||'';
+    if(u.searchParams.get('v'))return u.searchParams.get('v');
+    const p=u.pathname.split('/').filter(Boolean);
+    if(['live','shorts','embed'].includes(p[0]))return p[1]||'';
+    return '';
+  }catch{return ''}
+}
+function ytChannelId(url){
+  try{const u=new URL(String(url||''));const p=u.pathname.split('/').filter(Boolean);return p[0]==='channel'?(p[1]||''):''}catch{return ''}
+}
+function ytEmbed(url){
+  const id=ytId(url);
+  if(/^[A-Za-z0-9_-]{6,}$/.test(id))return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?rel=0';
+  const ch=ytChannelId(url);
+  if(ch)return 'https://www.youtube-nocookie.com/embed/live_stream?channel='+encodeURIComponent(ch);
+  return '';
+}
+function lpEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function lpCard(item,tipo){
+  const id=ytId(item&&item.url);const embed=ytEmbed(item&&item.url);
+  const thumb=id?'https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/hqdefault.jpg':'';
+  return `<article class="media-card">${thumb?`<img src="${lpEsc(thumb)}" alt="" loading="lazy" decoding="async">`:''}<div class="media-body"><p class="tag">${tipo}${item.data?' · '+lpEsc(item.data):''}</p><h3>${lpEsc(item.titulo||'Sem título')}</h3><p>${lpEsc(item.descricao||'')}</p>${embed?`<button class="btn red" type="button" data-play="${lpEsc(embed)}" data-title="${lpEsc(item.titulo||'Vídeo')}">Assistir aqui</button> <a class="btn gold" target="_blank" rel="noopener" href="${lpEsc(item.url)}">YouTube</a>`:'<p class="live-empty">Link do vídeo ainda não cadastrado.</p>'}</div></article>`;
+}
+function renderLivePodcast(){
+  const frame=document.getElementById('liveFrame');if(!frame)return;
+  const cfg=LIVE_PODCAST_CONFIG;
+  const ytBtn=document.getElementById('youtubeBtn');
+  if(cfg.youtubeChannelUrl){ytBtn.href=cfg.youtubeChannelUrl;ytBtn.classList.remove('disabled');ytBtn.removeAttribute('aria-disabled');ytBtn.textContent='Canal no YouTube';}
+  const embed=ytEmbed(cfg.liveUrl);
+  if(embed){
+    frame.classList.add('has-video');frame.classList.remove('live-off');
+    frame.innerHTML=`<iframe title="${lpEsc(cfg.liveTitulo||'Live no YouTube')}" src="${lpEsc(embed)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>`;
+    document.getElementById('liveMetaTitle').textContent=cfg.liveTitulo||'Live / vídeo em destaque';
+    document.getElementById('liveMetaText').textContent=cfg.liveDescricao||'Assista pelo player oficial do YouTube, sem sair do site.';
+  }
+  const agenda=document.getElementById('liveAgenda');
+  agenda.innerHTML=(cfg.agenda&&cfg.agenda.length)?cfg.agenda.map(a=>`<div class="live-item"><strong>${lpEsc(a.titulo||'Live')}</strong><span>${lpEsc([a.data,a.hora].filter(Boolean).join(' · '))}</span>${a.descricao?`<span>${lpEsc(a.descricao)}</span>`:''}</div>`).join(''):'<p class="live-empty">Nenhuma live agendada no momento.<br>As próximas datas serão anunciadas aqui e nas redes sociais.</p>';
+  const ep=document.getElementById('podcastGrid');
+  ep.innerHTML=(cfg.episodios&&cfg.episodios.length)?cfg.episodios.map(i=>lpCard(i,'PODCAST')).join(''):'<article class="media-card"><div class="media-body"><p class="tag">PODCAST</p><h3>Episódios em breve</h3><p>As conversas gravadas serão publicadas aqui como episódios, com vídeo do YouTube.</p></div></article>';
+  const vg=document.getElementById('youtubeGrid');
+  vg.innerHTML=(cfg.videos&&cfg.videos.length)?cfg.videos.map(i=>lpCard(i,'YOUTUBE')).join(''):'<article class="media-card"><div class="media-body"><p class="tag">YOUTUBE</p><h3>Vídeos em breve</h3><p>Quando o canal oficial for cadastrado, os vídeos aparecerão nesta grade.</p></div></article>';
+  document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>{
+    frame.classList.add('has-video');frame.innerHTML=`<iframe title="${lpEsc(b.dataset.title)}" src="${lpEsc(b.dataset.play)}&autoplay=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+    document.getElementById('liveMetaTitle').textContent=b.dataset.title;
+    document.getElementById('live-podcast').scrollIntoView({behavior:'smooth'});
+  }));
+}
+renderLivePodcast();
