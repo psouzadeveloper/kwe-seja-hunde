@@ -205,3 +205,4 @@ footer .social-actions{justify-content:center;margin:24px auto 8px}
  .social-btn{flex-basis:100%}
  footer .social-btn{flex-basis:calc(50% - 5px)}
 }
+.reveal{opacity:1!important;transform:none!important}
