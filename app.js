@@ -11,7 +11,7 @@ const deities=[
 ["Ossaim","Folhas e ervas; o saber das plantas guardado com cuidado."],
 ["Nanã","Águas paradas e ancestralidade antiga; sabedoria do tempo."],
 ["Ibejis","Infância, alegria e dupla proteção; leveza e começo."]];
-document.getElementById('deityGrid').innerHTML=deities.map(d=>`<article><p class="tag">APRESENTAÇÃO GERAL</p><h3>${d[0]}</h3><p>${d[1]}</p></article>`).join('');
+const deityGrid=document.getElementById('deityGrid');if(deityGrid)deityGrid.innerHTML=deities.map(d=>`<article><p class="tag">APRESENTAÇÃO GERAL</p><h3>${d[0]}</h3><p>${d[1]}</p></article>`).join('');
 const dict=[["Axé","Força vital que circula e sustenta pessoas, comunidade e divindades."],
 ["Terreiro","Casa/comunidade religiosa onde o culto acontece."],
 ["Casa de axé","O terreiro entendido como família espiritual e espaço sagrado."],
@@ -25,14 +25,14 @@ const dict=[["Axé","Força vital que circula e sustenta pessoas, comunidade e d
 ["Orixá / Vodum / Inquice","Divindades conforme a nação: Ketu, Jeje e Angola, respectivamente."],
 ["Ervas / folhas","Plantas de uso sagrado e de cuidado, com saber transmitido pelos mais velhos."]];
 const list=document.getElementById('dictList');
-function renderDict(q=''){list.innerHTML=dict.filter(d=>(d[0]+d[1]).toLowerCase().includes(q.toLowerCase())).map(d=>`<article><strong>${d[0]}</strong><p>${d[1]}</p></article>`).join('')||'<p>Nenhuma palavra encontrada.</p>';}
-renderDict();document.getElementById('dictSearch').addEventListener('input',e=>renderDict(e.target.value));
+function renderDict(q=''){if(!list)return;list.innerHTML=dict.filter(d=>(d[0]+d[1]).toLowerCase().includes(q.toLowerCase())).map(d=>`<article><strong>${d[0]}</strong><p>${d[1]}</p></article>`).join('')||'<p>Nenhuma palavra encontrada.</p>';}
+renderDict();const dictSearch=document.getElementById('dictSearch');if(dictSearch)dictSearch.addEventListener('input',e=>renderDict(e.target.value));
 const btn=document.getElementById('menuBtn'),nav=document.getElementById('nav');
-btn.addEventListener('click',()=>{const o=nav.classList.toggle('open');btn.setAttribute('aria-expanded',o)});
-nav.addEventListener('click',()=>{nav.classList.remove('open');btn.setAttribute('aria-expanded','false')});
+if(btn&&nav)btn.addEventListener('click',()=>{const o=nav.classList.toggle('open');btn.setAttribute('aria-expanded',o)});
+if(nav)nav.addEventListener('click',()=>{nav.classList.remove('open');btn.setAttribute('aria-expanded','false')});
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')}),{threshold:.12});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
-addEventListener('scroll',()=>{const h=document.documentElement;document.querySelector('.progress').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';},{passive:true});
+addEventListener('scroll',()=>{const h=document.documentElement;const prog=document.querySelector('.progress');if(prog)prog.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';},{passive:true});
 
 /* Notícias da Cultura Afro — fonte oficial Prefeitura de Poços de Caldas
    Varredura automática da categoria Cultura via WP REST API (taxonomia),
@@ -139,9 +139,7 @@ async function loadAfroNews(force=false){
   }
   if(!cached)afroRender([],'fallback');
 }
-loadAfroNews();
-setInterval(()=>loadAfroNews(true),AFRO_NEWS.ttlMs);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAfroNews()});
+if(document.getElementById('afroNewsGrid')){loadAfroNews();setInterval(()=>loadAfroNews(true),AFRO_NEWS.ttlMs);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAfroNews()});}
 
 /* ============================================================
    LIVE & PODCAST + YOUTUBE — CONFIGURAÇÃO FÁCIL
@@ -193,24 +191,24 @@ function renderLivePodcast(){
   const frame=document.getElementById('liveFrame');if(!frame)return;
   const cfg=LIVE_PODCAST_CONFIG;
   const ytBtn=document.getElementById('youtubeBtn');
-  if(cfg.youtubeChannelUrl){ytBtn.href=cfg.youtubeChannelUrl;ytBtn.classList.remove('disabled');ytBtn.removeAttribute('aria-disabled');ytBtn.textContent='Canal no YouTube';}
+  if(cfg.youtubeChannelUrl&&ytBtn){ytBtn.href=cfg.youtubeChannelUrl;ytBtn.classList.remove('disabled');ytBtn.removeAttribute('aria-disabled');ytBtn.textContent='Canal no YouTube';}
   const embed=ytEmbed(cfg.liveUrl);
   if(embed){
     frame.classList.add('has-video');frame.classList.remove('live-off');
     frame.innerHTML=`<iframe title="${lpEsc(cfg.liveTitulo||'Live no YouTube')}" src="${lpEsc(embed)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>`;
-    document.getElementById('liveMetaTitle').textContent=cfg.liveTitulo||'Live / vídeo em destaque';
-    document.getElementById('liveMetaText').textContent=cfg.liveDescricao||'Assista pelo player oficial do YouTube, sem sair do site.';
+    const lmt=document.getElementById('liveMetaTitle');if(lmt)lmt.textContent=cfg.liveTitulo||'Live / vídeo em destaque';
+    const lmx=document.getElementById('liveMetaText');if(lmx)lmx.textContent=cfg.liveDescricao||'Assista pelo player oficial do YouTube, sem sair do site.';
   }
   const agenda=document.getElementById('liveAgenda');
-  agenda.innerHTML=(cfg.agenda&&cfg.agenda.length)?cfg.agenda.map(a=>`<div class="live-item"><strong>${lpEsc(a.titulo||'Live')}</strong><span>${lpEsc([a.data,a.hora].filter(Boolean).join(' · '))}</span>${a.descricao?`<span>${lpEsc(a.descricao)}</span>`:''}</div>`).join(''):'<p class="live-empty">Nenhuma live agendada no momento.<br>As próximas datas serão anunciadas aqui e nas redes sociais.</p>';
+  if(agenda)agenda.innerHTML=(cfg.agenda&&cfg.agenda.length)?cfg.agenda.map(a=>`<div class="live-item"><strong>${lpEsc(a.titulo||'Live')}</strong><span>${lpEsc([a.data,a.hora].filter(Boolean).join(' · '))}</span>${a.descricao?`<span>${lpEsc(a.descricao)}</span>`:''}</div>`).join(''):'<p class="live-empty">Nenhuma live agendada no momento.<br>As próximas datas serão anunciadas aqui e nas redes sociais.</p>';
   const ep=document.getElementById('podcastGrid');
-  ep.innerHTML=(cfg.episodios&&cfg.episodios.length)?cfg.episodios.map(i=>lpCard(i,'PODCAST')).join(''):'<article class="media-card"><div class="media-body"><p class="tag">PODCAST</p><h3>Episódios em breve</h3><p>As conversas gravadas serão publicadas aqui como episódios, com vídeo do YouTube.</p></div></article>';
+  if(ep)ep.innerHTML=(cfg.episodios&&cfg.episodios.length)?cfg.episodios.map(i=>lpCard(i,'PODCAST')).join(''):'<article class="media-card"><div class="media-body"><p class="tag">PODCAST</p><h3>Episódios em breve</h3><p>As conversas gravadas serão publicadas aqui como episódios, com vídeo do YouTube.</p></div></article>';
   const vg=document.getElementById('youtubeGrid');
-  vg.innerHTML=(cfg.videos&&cfg.videos.length)?cfg.videos.map(i=>lpCard(i,'YOUTUBE')).join(''):'<article class="media-card"><div class="media-body"><p class="tag">YOUTUBE</p><h3>Vídeos em breve</h3><p>Quando o canal oficial for cadastrado, os vídeos aparecerão nesta grade.</p></div></article>';
+  if(vg)vg.innerHTML=(cfg.videos&&cfg.videos.length)?cfg.videos.map(i=>lpCard(i,'YOUTUBE')).join(''):'<article class="media-card"><div class="media-body"><p class="tag">YOUTUBE</p><h3>Vídeos em breve</h3><p>Quando o canal oficial for cadastrado, os vídeos aparecerão nesta grade.</p></div></article>';
   document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>{
     frame.classList.add('has-video');frame.innerHTML=`<iframe title="${lpEsc(b.dataset.title)}" src="${lpEsc(b.dataset.play)}&autoplay=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
-    document.getElementById('liveMetaTitle').textContent=b.dataset.title;
-    document.getElementById('live-podcast').scrollIntoView({behavior:'smooth'});
+    const mt=document.getElementById('liveMetaTitle');if(mt)mt.textContent=b.dataset.title;
+    frame.scrollIntoView({behavior:'smooth',block:'center'});
   }));
 }
 renderLivePodcast();
