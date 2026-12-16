@@ -35,21 +35,30 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 addEventListener('scroll',()=>{const h=document.documentElement;const prog=document.querySelector('.progress');if(prog)prog.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';},{passive:true});
 
 /* Notícias da Cultura Afro — fonte oficial Prefeitura de Poços de Caldas
-   Varredura ampla e automática: busca por termos afro em todo o acervo de
-   notícias da Prefeitura (inclusive notícias antigas, de anos anteriores,
-   mesmo com a data já passada, para a grade ficar preenchida), páginas
-   profundas da categoria Cultura, recentes e RSS. Somente cultura
-   afro e matriz africana. Atualiza ao abrir, a cada 30 min e ao voltar à aba.
-   Cache local 30 min. Somente notícias reais do domínio oficial. */
+   A grade abre preenchida com notícias reais já publicadas pela Prefeitura
+   (inclusive de datas passadas) e, em segundo plano, tenta buscar
+   publicações novas para mesclar. Se a busca falhar, as notícias abaixo
+   continuam à mostra. Atualiza ao abrir, a cada 30 min e ao voltar à aba. */
+const AFRO_NEWS_STATIC=[
+{titulo:'Poços de Caldas recebe Selo Petronilha Beatriz Gonçalves por ações de equidade racial na Rede Municipal de Ensino',data:'2026-12-14T13:02:59',resumo:'Reconhecimento do MEC ao compromisso da rede municipal com a educação para as relações étnico-raciais e com o ensino da história e cultura afro-brasileira nas escolas.',imagem:'https://pocosdecaldas.mg.gov.br/wp-content/uploads/2026/12/WhatsApp-Image-2026-11-03-at-13.31.42-3-768x576-1.jpeg',url:'https://pocosdecaldas.mg.gov.br/noticias/pocos-de-caldas-recebe-selo-petronilha-beatriz-goncalves-por-acoes-de-equidade-racial-na-rede-municipal-de-ensino/'},
+{titulo:'Caravana da Juventude Negra visita Prefeitura e aproxima estudantes dos espaços de participação pública',data:'2026-12-02T15:46:16',resumo:'Estudantes do 9º ano conheceram setores da Prefeitura em ação de formação, cidadania e fortalecimento do protagonismo da juventude negra.',imagem:'https://pocosdecaldas.mg.gov.br/wp-content/uploads/2026/12/WhatsApp-Image-2026-12-02-at-15.35.45-1024x768.jpeg',url:'https://pocosdecaldas.mg.gov.br/noticias/caravana-da-juventude-negra-visita-prefeitura-e-aproxima-estudantes-dos-espacos-de-participacao-publica/'},
+{titulo:'Festival Negritudes celebra Dia da Consciência Negra em Poços de Caldas',data:'2026-11-18T17:11:31',resumo:'Evento na Cascatinha com ancestralidade, cultura afro-brasileira, passeata contra o racismo religioso, Xirê, samba e roda de conversa sobre o sagrado afro-brasileiro.',imagem:'https://pocosdecaldas.mg.gov.br/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-18-at-16.32.50-1-1024x1022.jpeg',url:'https://pocosdecaldas.mg.gov.br/noticias/festival-negritudes-celebra-dia-da-consciencia-negra-em-pocos-de-caldas/'},
+{titulo:'Encontro de Ogãs 2026 celebra a ancestralidade e a cultura afro-brasileira em Poços de Caldas',data:'2026-11-18T16:43:07',resumo:'A 5ª edição reuniu na Urca músicos e comunidades tradicionais em celebração da cultura negra, da música e das tradições de matriz africana, ligadas à Umbanda e ao Candomblé.',imagem:'https://pocosdecaldas.mg.gov.br/wp-content/uploads/2026/11/@_ojoaofer-@_ojofe-4515-1024x683.jpeg',url:'https://pocosdecaldas.mg.gov.br/noticias/encontro-de-ogas-2026-celebra-a-ancestralidade-e-a-cultura-afro-brasileira-em-pocos-de-caldas/'},
+{titulo:'Novembro Negro 2026 começa com programação voltada à valorização da cultura e da identidade negra',data:'2026-11-04T13:10:21',resumo:'Com o tema “Ancestralidade que move, potência que transforma”, o mês reuniu capoeira, exposições, debates, celebração do Dia da Umbanda e Afoxé Herança Africana.',imagem:'https://pocosdecaldas.mg.gov.br/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-03-at-13.10.11-1-1024x576.jpeg',url:'https://pocosdecaldas.mg.gov.br/noticias/novembro-negro-2026-comeca-com-programacao-voltada-a-valorizacao-da-cultura-e-da-identidade-negra/'},
+{titulo:'Mãe Lourdinha recebe premiação estadual por trajetória dedicada à cultura afro-brasileira',data:'2026-10-23T13:51:39',resumo:'Sacerdotisa da Umbanda e fundadora da Casa de Oração Filhos de Iemanjá foi reconhecida por mais de quatro décadas de trabalho voluntário e ancestralidade.',imagem:'https://pocosdecaldas.mg.gov.br/wp-content/uploads/2026/10/Foto-Mae-Lourdinha-445x1024.jpeg',url:'https://pocosdecaldas.mg.gov.br/noticias/mae-lourdinha-recebe-premiacao-estadual-por-trajetoria-dedicada-a-cultura-afro-brasileira/'},
+{titulo:'Baile do Ébano promove encontro de celebração da identidade negra em Poços de Caldas',data:'2026-08-04T16:45:01',resumo:'Na Arena Cascatinha, a 3ª edição celebrou ancestralidade, cultura negra e periférica, música e dança, com parceria do Grupo de Afoxé Herança Africana.',imagem:'https://pocosdecaldas.mg.gov.br/wp-content/uploads/2026/08/WhatsApp-Image-2026-08-04-at-16.17.21-1-819x1024.jpeg',url:'https://pocosdecaldas.mg.gov.br/noticias/baile-do-ebano-promove-encontro-de-celebracao-da-identidade-negra-em-pocos-de-caldas/'},
+{titulo:'Afoxé, Maracatu e Samba de Mununu agitam a programação de Carnaval na Arena Cascatinha',data:'2026-02-06T10:36:23',resumo:'O Cortejo do Afoxé, coordenado pela Associação Cultural Afoxé Herança Africana Kòrin Àyó, homenageou tradições afro-brasileiras e a memória cultural da Cascatinha.',imagem:'https://pocosdecaldas.mg.gov.br/wp-content/uploads/2024/02/afoxe-2023-01-1024x729.jpg',url:'https://pocosdecaldas.mg.gov.br/noticias/afoxe-maracatu-e-samba-de-mununu-agitam-a-programacao-de-carnaval-na-arena-cascatinha/'},
+{titulo:'Tributo aos Orixás celebra força e ancestralidade na Praça do Museu neste domingo (16)',data:'2025-11-14T09:29:20',resumo:'A Associação Afro Ancestral realizou a 12ª edição do Tributo aos Orixás, celebrando fé, cultura e religiões de matriz africana como Candomblé e Umbanda.',imagem:'https://pocosdecaldas.mg.gov.br/wp-content/uploads/2023/11/Tributo-aos-orixas-01.jpg',url:'https://pocosdecaldas.mg.gov.br/noticias/tributo-aos-orixas-celebra-forca-e-ancestralidade-na-praca-do-museu-neste-domingo-16/'}
+];
 const AFRO_NEWS={
   categoriaUrl:'https://pocosdecaldas.mg.gov.br/categorias-noticias/cultura/',
   api:'https://pocosdecaldas.mg.gov.br/wp-json/wp/v2',
   rss:'https://pocosdecaldas.mg.gov.br/categorias-noticias/cultura/feed/',
-  cacheKey:'kwe-prefeitura-cultura-afro-cache-v2',
+  cacheKey:'kwe-prefeitura-cultura-afro-cache-v3',
   ttlMs:30*60*1000,
   max:9,
-  taxonomyPages:8,
-  searchTerms:['cultura afro','matriz africana','candomblé','umbanda','consciência negra','novembro afro','novembro negro','afoxé','capoeira','congada','quilombo','ancestralidade','terreiro','orixás','encontro de ogãs','festa black','cultura negra','igualdade racial']
+  taxonomyPages:3,
+  searchTerms:['cultura afro','matriz africana','candomblé','umbanda','consciência negra','afoxé','terreiro','orixás','cultura negra','igualdade racial']
 };
 const AFRO_KEYWORDS=['cultura afro','afro-brasileir','afrobrasileir','matriz africana','matrizes africanas','candomble','umbanda','terreiro','orixa','vodum','inquice','ancestralidade','quilombo','quilombola','consciencia negra','novembro negro','novembro afro','negritude','festa black','baile black','black music','capoeira','congada','mocambique','afoxe','samba de roda','maracatu','jongo','religiao de matriz','povo de santo','povos de terreiro','casa de axe','axe','ogum','oxum','iemanja','xango','iansa','oxala','exu','obaluaie','omolu','nana','ossaim','oxossi','logun','ibeji','erês','eres','caboclo','preto velho','cultura negra','povo negro','populacao negra','identidade negra','igualdade racial','racismo','antirracista','oga','ogas','africa','africano','africana','afro'];
 function afroNormalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
@@ -76,10 +85,23 @@ function afroNormalizePost(post){
   if(!afroValidUrl(image))image='';
   return {titulo,resumo:resumo||'Leia a matéria completa no site oficial da Prefeitura.',imagem:image,data:post.date||'',url:post.link};
 }
-async function afroFetch(url,timeoutMs=12000){
+async function afroFetchOnce(url,timeoutMs){
   const c=new AbortController();const t=setTimeout(()=>c.abort(),timeoutMs);
   try{return await fetch(url,{signal:c.signal,headers:{Accept:'application/json, application/rss+xml, text/xml, */*'}})}
   finally{clearTimeout(t)}
+}
+/* Tenta direto e, se o navegador bloquear, por caminhos alternativos.
+   Se nenhum responder, a grade segue com as notícias já embutidas. */
+async function afroFetch(url,timeoutMs=9000){
+  const tries=[url,
+    'https://api.allorigins.win/raw?url='+encodeURIComponent(url),
+    'https://corsproxy.io/?url='+encodeURIComponent(url)];
+  let lastErr;
+  for(const u of tries){
+    try{const r=await afroFetchOnce(u,timeoutMs);if(r.ok)return r;lastErr=new Error('noticias '+r.status)}
+    catch(e){lastErr=e}
+  }
+  throw lastErr||new Error('noticias indisponíveis');
 }
 const AFRO_FIELDS='_fields=id,date,link,title,excerpt,class_list,_embedded';
 async function afroFetchPosts(url){
@@ -146,31 +168,35 @@ function afroRender(items,state){
   if(!grid)return;
   if(items&&items.length){
     grid.innerHTML=items.map(n=>`<article class="news-card">${n.imagem?`<img src="${afroEsc(n.imagem)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<p class="tag">FONTE OFICIAL · PREFEITURA${n.data?' · '+afroEsc(afroDate(n.data)):''}</p><h3>${afroEsc(n.titulo)}</h3><p>${afroEsc(n.resumo)}</p><a class="btn gold" target="_blank" rel="noopener" href="${afroEsc(n.url)}">Ler na Prefeitura ↗</a></article>`).join('');
-    if(status)status.textContent=state==='cache'?'Notícias da cultura afro da Prefeitura de Poços de Caldas, incluindo publicações de anos anteriores. Atualização automática.':'Notícias da cultura afro da Prefeitura de Poços de Caldas, incluindo publicações de anos anteriores. Atualização automática.';
+    if(status)status.textContent='Notícias da cultura afro da Prefeitura de Poços de Caldas, incluindo publicações de anos anteriores. Atualização automática.';
   }else{
-    grid.innerHTML=`<article class="news-empty"><h3>Nenhuma notícia afro encontrada na Prefeitura</h3><p>No momento, não há notícias de cultura afro, matriz africana, Candomblé, Umbanda ou afins por aqui. Quando a Prefeitura publicar, elas aparecem nesta área automaticamente.</p><a class="btn gold" target="_blank" rel="noopener" href="${AFRO_NEWS.categoriaUrl}">Ver Cultura na Prefeitura ↗</a></article>`;
+    grid.innerHTML=`<article class="news-empty"><h3>Notícias da cultura afro</h3><p>Veja as publicações da Prefeitura sobre cultura afro, matriz africana, Candomblé, Umbanda e afins.</p><a class="btn gold" target="_blank" rel="noopener" href="${AFRO_NEWS.categoriaUrl}">Ver Cultura na Prefeitura ↗</a></article>`;
     if(status)status.textContent='Fonte oficial: Prefeitura de Poços de Caldas · notícias da cultura afro.';
   }
 }
 function afroReadCache(){try{const r=JSON.parse(localStorage.getItem(AFRO_NEWS.cacheKey)||'null');if(r&&Array.isArray(r.items))return r}catch{}return null}
-async function loadAfroNews(force=false){
-  const cached=afroReadCache();
-  if(cached&&cached.items.length)afroRender(cached.items,'cache');
-  if(cached&&cached.items.length&&!force&&(Date.now()-(cached.fetchedAt||0)<AFRO_NEWS.ttlMs))return;
+function afroMerge(...lists){
   const byUrl=new Map();
-  let anySourceOk=false;
-  const collect=items=>{anySourceOk=true;for(const n of items||[])if(n&&n.url&&!byUrl.has(n.url))byUrl.set(n.url,n)};
-  /* 1) busca por termos no acervo inteiro (preenche com notícias antigas) */
-  try{collect(await afroViaSearch())}catch{/* segue para as outras fontes */}
-  /* 2) categoria Cultura em páginas profundas, até completar a grade */
-  if(byUrl.size<AFRO_NEWS.max){try{collect(await afroViaTaxonomyDeep(byUrl))}catch{}}
-  /* 3) recentes + RSS como complemento */
-  if(byUrl.size<AFRO_NEWS.max){try{collect(await afroViaScan())}catch{}}
-  if(byUrl.size<AFRO_NEWS.max){try{collect(await afroViaRss())}catch{}}
-  if(!anySourceOk){if(!cached||!cached.items.length)afroRender([],'fallback');return}
-  const items=[...byUrl.values()]
+  for(const list of lists)for(const n of list||[])
+    if(n&&n.titulo&&afroValidUrl(n.url))byUrl.set(n.url,{...byUrl.get(n.url),...n,imagem:afroValidUrl(n.imagem)?n.imagem:((byUrl.get(n.url)||{}).imagem||'')});
+  return [...byUrl.values()]
     .sort((a,b)=>(new Date(b.data||0)-new Date(a.data||0)))
     .slice(0,AFRO_NEWS.max);
+}
+async function loadAfroNews(force=false){
+  const cached=afroReadCache();
+  /* Grade preenchida na hora, sem esperar rede nem proxy. */
+  afroRender(afroMerge(AFRO_NEWS_STATIC,cached&&cached.items),'static');
+  if(cached&&cached.items.length&&!force&&(Date.now()-(cached.fetchedAt||0)<AFRO_NEWS.ttlMs))return;
+  const found=[];
+  let anySourceOk=false;
+  const collect=items=>{anySourceOk=true;found.push(...(items||[]))};
+  try{collect(await afroViaSearch())}catch{/* segue para as outras fontes */}
+  try{collect(await afroViaTaxonomyDeep(new Map()))}catch{}
+  try{collect(await afroViaScan())}catch{}
+  try{collect(await afroViaRss())}catch{}
+  if(!anySourceOk)return; /* mantém as notícias embutidas à mostra */
+  const items=afroMerge(AFRO_NEWS_STATIC,cached&&cached.items,found);
   try{localStorage.setItem(AFRO_NEWS.cacheKey,JSON.stringify({fetchedAt:Date.now(),items}))}catch{}
   afroRender(items,'live');
 }
