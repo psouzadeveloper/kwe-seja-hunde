@@ -273,3 +273,18 @@ function renderLivePodcast(){
   }));
 }
 renderLivePodcast();
+
+/* Ferramentas Kwè 2026-12-25: acessibilidade, compartilhar, visita */
+(function(){
+ const tools=document.createElement('div');tools.className='kwe-tools';tools.innerHTML='<button type="button" id="fontBtn" aria-label="Aumentar fonte">A+</button><button type="button" id="shareBtn" aria-label="Compartilhar site">↗</button><button type="button" id="topBtn" aria-label="Voltar ao topo">↑</button>';document.body.appendChild(tools);
+ if(!document.querySelector('.kwe-wa')){const wa=document.createElement('a');wa.className='kwe-wa';wa.href='https://wa.me/5535991035809';wa.target='_blank';wa.rel='noopener';wa.textContent='WA';wa.setAttribute('aria-label','WhatsApp da casa');document.body.appendChild(wa);}
+ document.getElementById('fontBtn').onclick=()=>{document.body.classList.toggle('font-large');localStorage.setItem('kwe-font',document.body.classList.contains('font-large')?'1':'0')};
+ if(localStorage.getItem('kwe-font')==='1')document.body.classList.add('font-large');
+ document.getElementById('topBtn').onclick=()=>scrollTo({top:0,behavior:'smooth'});
+ document.getElementById('shareBtn').onclick=async()=>{const data={title:document.title,text:'Kwè sejá Hundê Togun Omin Cilé — Casa de Ogum',url:location.href};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(location.href);alert('Link copiado!')}}catch(e){}};
+ const boxes=[...document.querySelectorAll('[data-visit]')],status=document.getElementById('visitStatus');
+ function visit(){let done=0;boxes.forEach(b=>{b.checked=localStorage.getItem('kwe-visit-'+b.dataset.visit)==='1';if(b.checked)done++});if(status)status.textContent=done===boxes.length&&boxes.length?'Tudo pronto. Chegue com respeito e peça licença. 🙏':done+' de '+boxes.length+' itens preparados.'}
+ boxes.forEach(b=>b.onchange=()=>{localStorage.setItem('kwe-visit-'+b.dataset.visit,b.checked?'1':'0');visit()});visit();
+ const links=[...document.querySelectorAll('nav a[href^="#"]')];
+ addEventListener('scroll',()=>{let cur='';links.forEach(a=>{const el=document.querySelector(a.getAttribute('href'));if(el&&el.getBoundingClientRect().top<180)cur=a.getAttribute('href')});links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')===cur))},{passive:true});
+})();

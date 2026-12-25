@@ -136,7 +136,7 @@ section[id]{scroll-margin-top:88px}
  .live-meta .actions .btn{flex-basis:calc(50% - 5px)}
 }
 
-/* Aba Afoxé — parte da casa */
+/* Página Afoxé — associação cultural da cidade, divulgada no site */
 .afoxe-sec{background:linear-gradient(180deg,#0d1b45,#10182e);color:#eef2fb;border-top:8px solid #d9a441}
 .afoxe-sec h2 em{color:#d9a441}
 .afoxe-lema{font-family:Arial,sans-serif;font-weight:bold;color:#f2c96b;font-size:clamp(16px,2.4vw,20px);overflow-wrap:anywhere}
@@ -205,4 +205,37 @@ footer .social-actions{justify-content:center;margin:24px auto 8px}
  .social-btn{flex-basis:100%}
  footer .social-btn{flex-basis:calc(50% - 5px)}
 }
-.reveal{opacity:1!important;transform:none!important}
+
+/* ===== Repaginação Afro · Ogum 2026-12-25 ===== */
+:root{--ogum-blue:#123a8f;--ogum-blue2:#1d63d8;--mata:#176b3a;--mata2:#2e9e57;--coragem:#b42318;--ouro:#d9a441;--ferro:#c7d2e8;--noite:#071126;--areia:#fff7e8}
+html{scroll-padding-top:96px}body{background:var(--areia)}
+body.font-large{font-size:112.5%}body.contrast{filter:contrast(1.12)}
+header{background:linear-gradient(90deg,var(--noite),#0d245c 55%,#12351f);border-bottom:0;box-shadow:0 10px 30px rgba(7,17,38,.28)}
+header:after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;background:repeating-linear-gradient(90deg,var(--ogum-blue2) 0 42px,var(--mata2) 42px 84px,var(--coragem) 84px 126px,var(--ouro) 126px 168px)}
+header{position:sticky}.brand-logo{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+nav a{padding:8px 10px;border-radius:999px}nav a:hover,nav a.active{background:rgba(255,255,255,.14);color:#fff}
+.hero{background:radial-gradient(circle at 88% 8%,rgba(46,158,87,.55),transparent 34%),radial-gradient(circle at 4% 96%,rgba(180,35,24,.5),transparent 30%),linear-gradient(135deg,var(--noite),var(--ogum-blue) 58%,#0e3a22)}
+.pattern{opacity:.32;background:repeating-linear-gradient(45deg,transparent 0 24px,rgba(217,164,65,.55) 24px 26px,transparent 26px 52px),repeating-linear-gradient(-45deg,transparent 0 24px,rgba(199,210,232,.35) 24px 26px,transparent 26px 52px)}
+h1 em{color:#ffd98a}.btn{box-shadow:0 10px 24px rgba(0,0,0,.22);transition:transform .2s,box-shadow .2s}.btn:hover{transform:translateY(-2px)}
+.btn.gold{background:linear-gradient(135deg,var(--ouro),#f3c96b);color:#241503}.btn.red{background:linear-gradient(135deg,var(--coragem),#d6452f)}
+.profile-card{border-radius:28px;border:0;box-shadow:18px 18px 0 rgba(23,107,58,.85),-10px -10px 0 rgba(180,35,24,.75)}
+.section{border-radius:0}.cards article,.grid article,.news-grid article{border-radius:20px;border-top-width:8px}
+.cards article:nth-child(3n+1){border-top-color:var(--ogum-blue2)}.cards article:nth-child(3n+2){border-top-color:var(--mata2)}.cards article:nth-child(3n){border-top-color:var(--coragem)}
+.eyebrow{color:var(--coragem)}.dark .eyebrow,.green .eyebrow,.red-sec .eyebrow,.hero .eyebrow{color:#ffd98a}
+.ogum-sec{max-width:none;background:linear-gradient(135deg,#071126,#123a8f 52%,#0e3a22);color:#fff}
+.ogum-sec>*{max-width:1080px;margin-left:auto;margin-right:auto}
+.ogum-path{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:34px auto}
+.ogum-path article{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);border-radius:22px;padding:24px;backdrop-filter:blur(8px)}
+.ogum-path span{font-family:Arial,sans-serif;font-weight:900;color:#ffd98a;letter-spacing:.2em}
+.visit-tools{background:#fff;color:#14213d;border-radius:24px;padding:26px;display:grid;gap:12px;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.visit-tools label{display:flex;gap:12px;align-items:center;background:#eef5ff;padding:13px 16px;border-radius:14px;font-family:Arial,sans-serif}
+.visit-tools input{width:22px;height:22px;accent-color:var(--mata)}.visit-status{font-weight:bold;color:var(--mata)}
+.kwe-tools{position:fixed;right:16px;bottom:92px;z-index:60;display:grid;gap:10px}
+.kwe-tools button,.kwe-wa{width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;font-size:21px;box-shadow:0 12px 28px rgba(0,0,0,.3)}
+.kwe-tools button{background:#fff;color:#123a8f}.kwe-wa{position:fixed;right:16px;bottom:28px;z-index:60;display:grid;place-items:center;background:#1faa55;color:#fff;text-decoration:none;font-family:Arial,sans-serif;font-weight:900}
+.afro-strip{height:12px;background:repeating-linear-gradient(90deg,var(--ogum-blue2) 0 48px,var(--mata2) 48px 96px,var(--coragem) 96px 144px,var(--ouro) 144px 192px)}
+footer{background:linear-gradient(180deg,#0d245c,var(--noite))}
+:focus-visible{outline:3px solid var(--ouro);outline-offset:3px}
+@media(max-width:900px){.ogum-path{grid-template-columns:1fr 1fr}.hero-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.ogum-path{grid-template-columns:1fr}.kwe-tools{bottom:88px;right:12px}.kwe-wa{right:12px;bottom:24px}header{gap:8px}.brand strong{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
