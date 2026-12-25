@@ -56,7 +56,7 @@ const AFRO_NEWS={
   rss:'https://pocosdecaldas.mg.gov.br/categorias-noticias/cultura/feed/',
   cacheKey:'kwe-prefeitura-cultura-afro-cache-v3',
   ttlMs:30*60*1000,
-  max:9,
+  max:5,
   taxonomyPages:3,
   searchTerms:['cultura afro','matriz africana','candomblé','umbanda','consciência negra','afoxé','terreiro','orixás','cultura negra','igualdade racial']
 };
@@ -188,10 +188,10 @@ function afroRender(items,state){
   if(!grid)return;
   if(items&&items.length){
     grid.innerHTML=items.map(n=>`<article class="news-card">${n.imagem?`<img src="${afroEsc(n.imagem)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<p class="tag">${afroEsc(n.fonte||'Cultura afro')}${n.data?' · '+afroEsc(afroDate(n.data)):''}</p><h3>${afroEsc(n.titulo)}</h3><p>${afroEsc(n.resumo)}</p><a class="btn gold" target="_blank" rel="noopener" href="${afroEsc(n.url)}">Ler na Prefeitura ↗</a></article>`).join('');
-    if(status)status.textContent='Atualizado automaticamente de fontes públicas da cultura afro — Prefeitura de Poços de Caldas, Fundação Palmares e notícias do Brasil.';
+    if(status)status.textContent='';
   }else{
     grid.innerHTML=`<article class="news-empty"><h3>Notícias da cultura afro</h3><p>Veja as publicações da Prefeitura sobre cultura afro, matriz africana, Candomblé, Umbanda e afins.</p><a class="btn gold" target="_blank" rel="noopener" href="${AFRO_NEWS.categoriaUrl}">Ver Cultura na Prefeitura ↗</a></article>`;
-    if(status)status.textContent='Fonte oficial: Prefeitura de Poços de Caldas · notícias da cultura afro.';
+    if(status)status.textContent='';
   }
 }
 function afroReadCache(){try{const r=JSON.parse(localStorage.getItem(AFRO_NEWS.cacheKey)||'null');if(r&&Array.isArray(r.items))return r}catch{}return null}
@@ -330,4 +330,23 @@ renderLivePodcast();
   });
   const refresh=document.getElementById('afroNewsRefresh');
   if(refresh)refresh.addEventListener('click',()=>loadAfroNews(true));
+})();
+
+/* Destaques Instagram: checagem a cada 30 min */
+(function(){
+ const grid=document.getElementById('igGrid'); if(!grid)return;
+ let current=[...grid.querySelectorAll('[data-instgrm-permalink]')].map(e=>e.dataset.instgrmPermalink);
+ async function check(){
+   try{
+     const r=await fetch('data/instagram.json?v='+Date.now(),{cache:'no-store'}); if(!r.ok)return;
+     const d=await r.json(); const posts=(d.posts||[]).filter(u=>/^https:\/\/www\.instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+\/?$/.test(u)).slice(0,6);
+     if(posts.length&&JSON.stringify(posts)!==JSON.stringify(current)){
+       current=posts;
+       grid.innerHTML=posts.map(u=>'<div class="ig-post"><blockquote class="instagram-media" data-instgrm-permalink="'+u+'" data-instgrm-version="14"><a href="'+u+'" target="_blank" rel="noopener">Ver publicação</a></blockquote></div>').join('');
+       if(window.instgrm&&window.instgrm.Embeds)window.instgrm.Embeds.process();
+     }
+   }catch(e){}
+ }
+ check(); setInterval(check,30*60*1000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 })();
