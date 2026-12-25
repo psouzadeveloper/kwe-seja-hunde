@@ -239,3 +239,33 @@ footer{background:linear-gradient(180deg,#0d245c,var(--noite))}
 @media(max-width:900px){.ogum-path{grid-template-columns:1fr 1fr}.hero-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.ogum-path{grid-template-columns:1fr}.kwe-tools{bottom:88px;right:12px}.kwe-wa{right:12px;bottom:24px}header{gap:8px}.brand strong{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* ===== OGUM FORTE 2026-12-25 — repaginação visível ===== */
+body{background:#071126;color:#10182e}
+header{background:linear-gradient(90deg,#020817,#123a8f 45%,#176b3a 78%,#b42318)}
+.hero{min-height:92svh;display:flex;align-items:center;padding:90px 5vw 110px;background:
+ linear-gradient(115deg,rgba(2,8,23,.96) 0 42%,rgba(18,58,143,.88) 58%,rgba(23,107,58,.82) 82%,rgba(180,35,24,.78)),
+ repeating-linear-gradient(45deg,#123a8f 0 34px,#176b3a 34px 68px,#b42318 68px 102px,#d9a441 102px 136px)}
+.hero:before{content:"OGUM";position:absolute;right:-2vw;bottom:-4vw;font:900 clamp(120px,24vw,340px)/.8 Arial,sans-serif;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:3px rgba(255,217,138,.28);pointer-events:none}
+.hero h1{font-family:Arial Black,Arial,sans-serif;text-transform:uppercase;letter-spacing:-.035em;text-shadow:0 8px 0 rgba(0,0,0,.28)}
+.hero h1 em{color:#ffd98a;background:linear-gradient(90deg,#ffd98a,#7ee2a0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.ogum-call{display:inline-block;background:#b42318;color:#fff;font:900 clamp(18px,3vw,30px) Arial,sans-serif;text-transform:uppercase;letter-spacing:.08em;padding:12px 20px;transform:rotate(-2deg);box-shadow:8px 8px 0 #d9a441;margin:10px 0 22px}
+.ogum-marquee{overflow:hidden;white-space:nowrap;background:#d9a441;color:#071126;font:900 20px Arial,sans-serif;letter-spacing:.12em;padding:14px 0;border-block:6px solid #b42318}
+.ogum-marquee span{display:inline-block;animation:kwe-marquee 24s linear infinite}
+@keyframes kwe-marquee{to{transform:translateX(-100%)}}
+.profile-card{background:linear-gradient(160deg,#fff,#fff0c9);border:6px solid #d9a441;box-shadow:18px 18px 0 #176b3a,-12px -12px 0 #b42318;transform:rotate(1.5deg)}
+.section{position:relative}
+.section:not(.dark):not(.green):not(.red-sec):not(.ogum-sec){background:#fff7e8;width:100%;max-width:none;padding-inline:max(5vw,calc((100vw - 1080px)/2))}
+.section h2{font-family:Arial Black,Arial,sans-serif;letter-spacing:-.025em}
+.section h2:after{content:"";display:block;width:150px;height:10px;margin-top:18px;background:repeating-linear-gradient(90deg,#123a8f 0 30px,#176b3a 30px 60px,#b42318 60px 90px,#d9a441 90px 120px)}
+.cards article,.grid article{border:3px solid #071126;box-shadow:9px 9px 0 #123a8f}
+.cards article:nth-child(3n+2){box-shadow:9px 9px 0 #176b3a}.cards article:nth-child(3n){box-shadow:9px 9px 0 #b42318}
+#noticias-afro{background:linear-gradient(145deg,#071126,#123a8f 55%,#0e3a22)}
+.news-card{border:3px solid #d9a441;box-shadow:10px 10px 0 #b42318}
+.news-card .tag{color:#b42318}.news-refresh{margin-left:10px;padding:9px 16px;cursor:pointer;border:0}
+#instagram{background:linear-gradient(160deg,#fff7e8,#ffe3ec 55%,#e6f0ff)}
+.ig-live{max-width:560px;margin:34px auto;background:#fff;border:5px solid #123a8f;box-shadow:14px 14px 0 #b42318;padding:12px;min-height:220px}
+.ig-loading{font-family:Arial,sans-serif;font-weight:bold;text-align:center;padding:60px 16px}
+.ig-archive-title{text-align:center;font-family:Arial Black,Arial,sans-serif;margin-top:54px}
+@media(max-width:700px){.hero{min-height:auto;padding:58px 20px 76px}.hero:before{font-size:150px}.profile-card{transform:none}.ogum-marquee{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.ogum-marquee span{animation:none}}

@@ -71,7 +71,7 @@ function isAfroNews(title,summary){
 }
 function afroStrip(value){const el=document.createElement('textarea');el.innerHTML=String(value||'').replace(/<[^>]*>/g,' ');return el.value.replace(/\s+/g,' ').replace(/\[\s*…\s*\]|\[\.\.\.\]/g,'').trim()}
 function afroSummary(value,max=220){const t=afroStrip(value);if(t.length<=max)return t;const c=t.slice(0,max);return c.slice(0,Math.max(0,c.lastIndexOf(' '))).trim()+'…'}
-function afroValidUrl(v){try{const u=new URL(String(v||''));return u.protocol==='https:'&&u.hostname==='pocosdecaldas.mg.gov.br'}catch{return false}}
+function afroValidUrl(v){try{const u=new URL(String(v||''));return u.protocol==='https:'&&['pocosdecaldas.mg.gov.br','www.gov.br','gov.br'].includes(u.hostname)}catch{return false}}
 function afroEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function afroDate(v){const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})}
 function afroNormalizePost(post){
@@ -83,7 +83,7 @@ function afroNormalizePost(post){
   const sizes=media&&media.media_details&&media.media_details.sizes;
   let image=(sizes&&((sizes.medium_large&&sizes.medium_large.source_url)||(sizes.large&&sizes.large.source_url)||(sizes.medium&&sizes.medium.source_url)))||(media&&media.source_url)||'';
   if(!afroValidUrl(image))image='';
-  return {titulo,resumo:resumo||'Leia a matéria completa no site oficial da Prefeitura.',imagem:image,data:post.date||'',url:post.link};
+  return {titulo,resumo:resumo||'Leia a matéria completa na fonte oficial.',imagem:image,data:post.date||'',url:post.link,fonte:'Prefeitura de Poços de Caldas'};
 }
 async function afroFetchOnce(url,timeoutMs){
   const c=new AbortController();const t=setTimeout(()=>c.abort(),timeoutMs);
@@ -162,13 +162,33 @@ async function afroViaRss(){
     return {titulo,resumo:resumo||'Leia a matéria completa no site oficial da Prefeitura.',imagem:image,data:pub?new Date(pub).toISOString():'',url:link};
   }).filter(Boolean);
 }
+
+/* Fontes extras públicas: Palmares (RSS gov.br) + Google News RSS + arquivo gerado */
+async function afroViaGenericRss(url,fonte,requireKeyword=true){
+  const res=await afroFetch(url); if(!res.ok)throw new Error('rss '+res.status);
+  const xml=new DOMParser().parseFromString(await res.text(),'text/xml');
+  if(xml.querySelector('parsererror'))throw new Error('rss inválido');
+  return [...xml.querySelectorAll('item')].map(item=>{
+    const link=(item.querySelector('link')?.textContent||'').trim();
+    const titulo=afroStrip(item.querySelector('title')?.textContent||'');
+    const resumo=afroSummary(item.querySelector('description')?.textContent||'');
+    if(!titulo||!/^https:\/\//.test(link)||(requireKeyword&&!isAfroNews(titulo,resumo)))return null;
+    const pub=item.querySelector('pubDate')?.textContent||'';
+    return {titulo,resumo:resumo||'Leia a matéria completa na fonte.',imagem:'',data:pub?new Date(pub).toISOString():'',url:link,fonte};
+  }).filter(Boolean);
+}
+async function afroViaArquivo(){
+  const r=await fetch('data/noticias.json?v='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('arquivo '+r.status);
+  const d=await r.json(); return Array.isArray(d.items)?d.items:[];
+}
 function afroRender(items,state){
   const grid=document.getElementById('afroNewsGrid');
   const status=document.getElementById('afroNewsStatus');
   if(!grid)return;
   if(items&&items.length){
-    grid.innerHTML=items.map(n=>`<article class="news-card">${n.imagem?`<img src="${afroEsc(n.imagem)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<p class="tag">FONTE OFICIAL · PREFEITURA${n.data?' · '+afroEsc(afroDate(n.data)):''}</p><h3>${afroEsc(n.titulo)}</h3><p>${afroEsc(n.resumo)}</p><a class="btn gold" target="_blank" rel="noopener" href="${afroEsc(n.url)}">Ler na Prefeitura ↗</a></article>`).join('');
-    if(status)status.textContent='Notícias da cultura afro da Prefeitura de Poços de Caldas, incluindo publicações de anos anteriores. Atualização automática.';
+    grid.innerHTML=items.map(n=>`<article class="news-card">${n.imagem?`<img src="${afroEsc(n.imagem)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<p class="tag">${afroEsc(n.fonte||'Cultura afro')}${n.data?' · '+afroEsc(afroDate(n.data)):''}</p><h3>${afroEsc(n.titulo)}</h3><p>${afroEsc(n.resumo)}</p><a class="btn gold" target="_blank" rel="noopener" href="${afroEsc(n.url)}">Ler na Prefeitura ↗</a></article>`).join('');
+    if(status)status.textContent='Atualizado automaticamente de fontes públicas da cultura afro — Prefeitura de Poços de Caldas, Fundação Palmares e notícias do Brasil.';
   }else{
     grid.innerHTML=`<article class="news-empty"><h3>Notícias da cultura afro</h3><p>Veja as publicações da Prefeitura sobre cultura afro, matriz africana, Candomblé, Umbanda e afins.</p><a class="btn gold" target="_blank" rel="noopener" href="${AFRO_NEWS.categoriaUrl}">Ver Cultura na Prefeitura ↗</a></article>`;
     if(status)status.textContent='Fonte oficial: Prefeitura de Poços de Caldas · notícias da cultura afro.';
@@ -178,7 +198,7 @@ function afroReadCache(){try{const r=JSON.parse(localStorage.getItem(AFRO_NEWS.c
 function afroMerge(...lists){
   const byUrl=new Map();
   for(const list of lists)for(const n of list||[])
-    if(n&&n.titulo&&afroValidUrl(n.url))byUrl.set(n.url,{...byUrl.get(n.url),...n,imagem:afroValidUrl(n.imagem)?n.imagem:((byUrl.get(n.url)||{}).imagem||'')});
+    if(n&&n.titulo&&/^https:\/\//.test(n.url))byUrl.set(n.url,{...byUrl.get(n.url),...n,imagem:afroValidUrl(n.imagem)?n.imagem:((byUrl.get(n.url)||{}).imagem||'')});
   return [...byUrl.values()]
     .sort((a,b)=>(new Date(b.data||0)-new Date(a.data||0)))
     .slice(0,AFRO_NEWS.max);
@@ -194,6 +214,9 @@ async function loadAfroNews(force=false){
   try{collect(await afroViaSearch())}catch{/* segue para as outras fontes */}
   try{collect(await afroViaTaxonomyDeep(new Map()))}catch{}
   try{collect(await afroViaScan())}catch{}
+  try{collect(await afroViaArquivo())}catch{}
+  try{collect(await afroViaGenericRss('https://www.gov.br/palmares/pt-br/assuntos/noticias/RSS','Fundação Cultural Palmares',false))}catch{}
+  try{collect(await afroViaGenericRss('https://news.google.com/rss/search?q='+encodeURIComponent('cultura afro OR matriz africana OR candomblé OR umbanda OR terreiro when:30d')+'&hl=pt-BR&gl=BR&ceid=BR:pt-419','Notícias · cultura afro'))}catch{}
   try{collect(await afroViaRss())}catch{}
   if(!anySourceOk)return; /* mantém as notícias embutidas à mostra */
   const items=afroMerge(AFRO_NEWS_STATIC,cached&&cached.items,found);
@@ -287,4 +310,24 @@ renderLivePodcast();
  boxes.forEach(b=>b.onchange=()=>{localStorage.setItem('kwe-visit-'+b.dataset.visit,b.checked?'1':'0');visit()});visit();
  const links=[...document.querySelectorAll('nav a[href^="#"]')];
  addEventListener('scroll',()=>{let cur='';links.forEach(a=>{const el=document.querySelector(a.getAttribute('href'));if(el&&el.getBoundingClientRect().top<180)cur=a.getAttribute('href')});links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')===cur))},{passive:true});
+})();
+
+
+/* Instagram oficial ao vivo — oEmbed público da Meta (sem token/senha).
+   O perfil incorporado mostra publicações novas automaticamente.
+   Se a Meta bloquear, os posts em destaque abaixo continuam visíveis. */
+(function(){
+  const box=document.getElementById('igLive'); if(!box)return;
+  const profile='https://www.instagram.com/kwes.ejahundetogunomincile/';
+  const endpoint='https://graph.facebook.com/v25.0/instagram_oembed?omitscript=true&maxwidth=540&url='+encodeURIComponent(profile);
+  fetch(endpoint).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+    if(!d||!d.html)throw new Error('sem html');
+    box.innerHTML=d.html;
+    if(window.instgrm&&window.instgrm.Embeds)window.instgrm.Embeds.process();
+  }).catch(()=>{
+    box.innerHTML='<blockquote class="instagram-media" data-instgrm-permalink="'+profile+'" data-instgrm-version="14"><a href="'+profile+'" target="_blank" rel="noopener">Ver o Instagram oficial da casa</a></blockquote>';
+    if(window.instgrm&&window.instgrm.Embeds)window.instgrm.Embeds.process();
+  });
+  const refresh=document.getElementById('afroNewsRefresh');
+  if(refresh)refresh.addEventListener('click',()=>loadAfroNews(true));
 })();
